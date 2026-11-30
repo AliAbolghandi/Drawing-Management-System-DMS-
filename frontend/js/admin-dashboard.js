@@ -14,11 +14,11 @@
     if(!response.ok) throw new Error(data.error||`HTTP ${response.status}`);
     return data;
   }
-  async function getAllRows(tableName, sortBy){
+  async function getAllRows(tableName, sortBy, sortDir='asc'){
     const pageSize=200;
     let page=1, total=Infinity, rows=[];
     while(rows.length<total){
-      const sort=sortBy?`&sortBy=${encodeURIComponent(sortBy)}&sortDir=asc`:'';
+      const sort=sortBy?`&sortBy=${encodeURIComponent(sortBy)}&sortDir=${encodeURIComponent(sortDir)}`:'';
       const data=await getJson(`${API}/admin/tables/${encodeURIComponent(tableName)}/rows?page=${page}&pageSize=${pageSize}${sort}`);
       const batch=data.rows||[];
       rows=rows.concat(batch);
@@ -73,7 +73,7 @@
       $('totalNodes').textContent=fmt(count('Nodes'));$('danieliPdfs').textContent=fmt(count('DanieliPDF'));$('totalUsers').textContent=fmt(count('Users'));$('activeRoles').textContent=fmt(count('Roles'));$('totalLogs').textContent=fmt(count('Logs'));$('totalRequests').textContent=state.tables.has('DrawingRequests')?fmt(count('DrawingRequests')):'N/A';
       const [users,logs,requests,statuses]=await Promise.all([
         getJson(`${API}/admin/tables/Users/rows?page=1&pageSize=200`),
-        getAllRows('Logs','CreatedAt'),
+        getAllRows('Logs','CreatedAt','desc'),
         state.tables.has('DrawingRequests')?getAllRows('DrawingRequests','CreatedAt'):Promise.resolve([]),
         state.tables.has('DrawingRequestStatuses')?getAllRows('DrawingRequestStatuses','StatusID'):Promise.resolve([])
       ]);
