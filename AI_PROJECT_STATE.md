@@ -1,3 +1,16 @@
+# Current task — Activity chart daily details modal (2026-11-30)
+
+- Activity chart bars are clickable and open a daily audit details dialog listing time, username, and Action for that date.
+- Dashboard loads paginated Logs rows using the existing Admin table API instead of only the first 200 records, so daily counts and details use all fetched log rows. Read-only behavior is preserved; no API, schema, permission, or security changes.
+- Dialog closes via Close button or backdrop. Displayed log fields are HTML-escaped.
+- Files: frontend/admin-dashboard.html, frontend/js/admin-dashboard.js, frontend/css/admin-dashboard.css.
+- Validation: source-level commit only; browser interaction, JavaScript runtime, API pagination and performance verification remain pending.
+
+## NEXT ACTION
+1. Deploy updated frontend files and hard-refresh Admin Dashboard.
+2. Click each Activity bar and verify the date, count, timestamps, usernames and Action details.
+3. Verify close button/backdrop and zero-record days.
+
 # Current task — Edit existing profile photo in crop dialog (2026-11-21)
 
 - Updated `frontend/js/profile.js`: clicking `dmsProfileChoosePhoto` fetches the authenticated user's existing image from `GET /api/auth/me/profile-image` and opens it in the existing crop editor. If profile metadata says no image, or the image endpoint returns HTTP 404, the existing file picker is opened.
