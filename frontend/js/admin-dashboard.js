@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const fmt = value => Number(value || 0).toLocaleString('en-US');
   const escapeHtml = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
-  const state = { tables:new Map(), rows:new Map(), workflowRequests:[], workflowStatuses:new Map() };
+  const state = { tables:new Map(), rows:new Map(), workflowRequests:[], workflowStatuses:new Map(), activityLogs:[] };
 
   async function getJson(url){
     const response=await fetch(url,{credentials:'include',cache:'no-store'});
@@ -29,14 +29,18 @@
     return rows;
   }
   function showError(message){$('dashboardError').textContent=message;$('dashboardError').classList.remove('hidden');}
+  function localDayKey(value){const d=new Date(value);if(Number.isNaN(d.getTime()))return '';return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
   function renderActivity(logs){
-    const box=$('activityChart');
-    if(!logs.length){box.innerHTML='<div class="chart-empty">No audit activity recorded.</div>';return;}
-    const days=[];
-    for(let i=6;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push(d);}
-    const counts=days.map(d=>logs.filter(x=>{const t=new Date(x.CreatedAt);return !Number.isNaN(t.getTime())&&t.toDateString()===d.toDateString()}).length);
-    const max=Math.max(1,...counts);
-    box.innerHTML=days.map((d,i)=>`<div class="bar-item"><span class="bar-value">${fmt(counts[i])}</span><div class="bar" style="height:${Math.max(3,(counts[i]/max)*190)}px"></div><span class="bar-label">${d.toLocaleDateString('en-US',{weekday:'short'})}</span></div>`).join('');
+    const box=$('activityChart');state.activityLogs=logs;
+    const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push(d);}
+    const counts=days.map(d=>logs.filter(x=>localDayKey(x.CreatedAt)===localDayKey(d)).length);const max=Math.max(1,...counts);
+    box.innerHTML=days.map((d,i)=>{const key=localDayKey(d),label=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});return `<button type="button" class="bar-item activity-day-button" data-activity-day="${key}" aria-label="Show ${fmt(counts[i])} activities on ${escapeHtml(label)}"><span class="bar-value">${fmt(counts[i])}</span><span class="bar" style="height:${Math.max(3,(counts[i]/max)*190)}px"></span><span class="bar-label">${escapeHtml(d.toLocaleDateString('en-US',{weekday:'short'}))}</span></button>`;}).join('');
+  }
+  function openActivityDetails(dayKey){
+    const rows=state.activityLogs.filter(x=>localDayKey(x.CreatedAt)===dayKey).sort((a,b)=>new Date(b.CreatedAt)-new Date(a.CreatedAt));const day=new Date(dayKey+'T00:00:00');
+    $('activityDetailsTitle').textContent='Activity — '+day.toLocaleDateString('en-US',{dateStyle:'full'});$('activityDetailsSummary').textContent=fmt(rows.length)+' audit events';
+    $('activityDetailsRows').innerHTML=rows.length?rows.map(x=>{const d=new Date(x.CreatedAt);return '<tr><td>'+escapeHtml(Number.isNaN(d.getTime())?'-':d.toLocaleTimeString())+'</td><td>'+escapeHtml(x.UserName||'System')+'</td><td>'+escapeHtml(x.Action||'-')+'</td></tr>';}).join(''):'<tr><td colspan="3" class="report-empty">No activity recorded for this day.</td></tr>';
+    $('activityDetailsDialog').showModal();
   }
   function renderWorkflow(rows){
     const box=$('workflowChart');
@@ -69,19 +73,19 @@
       $('totalNodes').textContent=fmt(count('Nodes'));$('danieliPdfs').textContent=fmt(count('DanieliPDF'));$('totalUsers').textContent=fmt(count('Users'));$('activeRoles').textContent=fmt(count('Roles'));$('totalLogs').textContent=fmt(count('Logs'));$('totalRequests').textContent=state.tables.has('DrawingRequests')?fmt(count('DrawingRequests')):'N/A';
       const [users,logs,requests,statuses]=await Promise.all([
         getJson(`${API}/admin/tables/Users/rows?page=1&pageSize=200`),
-        getJson(`${API}/admin/tables/Logs/rows?page=1&pageSize=200&sortBy=CreatedAt&sortDir=desc`),
+        getAllRows('Logs','CreatedAt'),
         state.tables.has('DrawingRequests')?getAllRows('DrawingRequests','CreatedAt'):Promise.resolve([]),
         state.tables.has('DrawingRequestStatuses')?getAllRows('DrawingRequestStatuses','StatusID'):Promise.resolve([])
       ]);
       state.workflowRequests=requests;state.workflowStatuses=new Map(statuses.map(s=>[String(s.StatusID),String(s.StatusName||s.StatusCode||('Status '+s.StatusID))]));
-      state.rows.set('Users',users.rows||[]);state.rows.set('Logs',logs.rows||[]);state.rows.set('DrawingRequests',requests);
+      state.rows.set('Users',users.rows||[]);state.rows.set('Logs',logs);state.rows.set('DrawingRequests',requests);
       const activeUsers=(users.rows||[]).filter(x=>Number(x.IsActive)===1).length;
       const today=new Date();today.setHours(0,0,0,0);
-      const todayLogs=(logs.rows||[]).filter(x=>{const d=new Date(x.CreatedAt);return !Number.isNaN(d.getTime())&&d>=today}).length;
+      const todayLogs=logs.filter(x=>{const d=new Date(x.CreatedAt);return !Number.isNaN(d.getTime())&&d>=today}).length;
       $('activeUsers').textContent=`${fmt(activeUsers)} active`;$('todayLogs').textContent=`${fmt(todayLogs)} today`;
       $('activeNodes').textContent='Database records';$('activeRequests').textContent=state.tables.has('DrawingRequests')?`${fmt(requests.length)} loaded`:'Workflow unavailable';
-      $('healthNodes').textContent=fmt(count('Nodes'));$('healthUsers').textContent=fmt(activeUsers);$('healthNotifications').textContent=state.tables.has('Notifications')?fmt(count('Notifications')):'N/A';$('healthFailed').textContent=fmt((logs.rows||[]).filter(x=>String(x.Action||'').includes('FAILED')).length);
-      renderActivity(logs.rows||[]);renderWorkflow(requests);renderRecent(logs.rows||[]);
+      $('healthNodes').textContent=fmt(count('Nodes'));$('healthUsers').textContent=fmt(activeUsers);$('healthNotifications').textContent=state.tables.has('Notifications')?fmt(count('Notifications')):'N/A';$('healthFailed').textContent=fmt(logs.filter(x=>String(x.Action||'').includes('FAILED')).length);
+      renderActivity(logs);renderWorkflow(requests);renderRecent(logs);
       $('generatedAt').textContent=`Updated ${new Date().toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'})}`;
     }catch(e){console.error(e);showError(e.message);$('generatedAt').textContent='Load failed';}
   }
@@ -250,6 +254,9 @@
   const closeDashboard=()=>{if(inDmsModal){window.parent.postMessage({type:'dms-dashboard-close'},location.origin);return;}location.href='index.html';};
   const openManagement=()=>{if(inDmsModal){window.parent.postMessage({type:'dms-dashboard-navigate',path:'management.html'},location.origin);return;}location.href='management.html';};
   $('workflowChart').addEventListener('click',e=>{const b=e.target.closest('[data-workflow-status]');if(b)openWorkflowDetails(b.dataset.workflowStatus);});
+  $('activityChart').addEventListener('click',e=>{const b=e.target.closest('[data-activity-day]');if(b)openActivityDetails(b.dataset.activityDay);});
+  $('activityDetailsClose').addEventListener('click',()=> $('activityDetailsDialog').close());
+  $('activityDetailsDialog').addEventListener('click',e=>{if(e.target===$('activityDetailsDialog'))$('activityDetailsDialog').close();});
   $('workflowDetailsClose').addEventListener('click',()=> $('workflowDetailsDialog').close());
   $('workflowDetailsDialog').addEventListener('click',e=>{if(e.target===$('workflowDetailsDialog'))$('workflowDetailsDialog').close();});
   $('refreshButton').addEventListener('click',load);$('backButton').addEventListener('click',closeDashboard);$('backButtonBottom').addEventListener('click',closeDashboard);$('managementButton').addEventListener('click',openManagement);
