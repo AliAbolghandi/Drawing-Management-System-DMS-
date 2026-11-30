@@ -1,3 +1,14 @@
+# Current task — Jalali dates in Recent Activity panel (2026-11-30)
+
+- Updated `frontend/js/admin-dashboard.js` `renderRecent()` to format audit-event timestamps through the shared `window.DMSDate.format()` utility instead of the browser's English locale formatter.
+- Dates are now Jalali using the existing shared date utility; the timestamp display retains the utility's date-and-time format. SQL/database values and APIs are unchanged.
+- Commit: `800366e311340740c49d099dd1a2d9cef4fe678b`.
+- Validation: source change committed; JavaScript syntax and live browser display have not been verified.
+
+## NEXT ACTION
+1. Deploy `frontend/js/admin-dashboard.js` from `main` to IIS and refresh Admin Dashboard.
+2. Verify Recent Activity dates display Jalali and time/user/action remain correct.
+
 # Current task — Admin Dashboard browser-cache correction (2026-11-30)
 
 - Added versioned query-string cache busting to the Admin Dashboard CSS, date utility script and dashboard script in `frontend/admin-dashboard.html`.
