@@ -1,3 +1,13 @@
+# Current task — Recent Activity ordering fix (2026-11-30)
+
+- `frontend/js/admin-dashboard.js`: generalized `getAllRows(tableName, sortBy, sortDir='asc')` and explicitly requests Logs ordered by `CreatedAt DESC` for dashboard loading.
+- Recent Activity now uses the newest records first from the descending paginated dataset, with its existing 12-item display limit and Jalali formatting preserved. Other table fetches retain ascending order by default.
+- Commit: `6cec429ba306d1a631a09aa54a84c6685e78851c`.
+- Validation: source-level change committed; JavaScript syntax and live SQL/browser behavior not tested.
+
+## NEXT ACTION
+1. Deploy `frontend/js/admin-dashboard.js` and verify Recent Activity shows the latest 12 events in descending date/time order.
+
 # Current task — Jalali dates in Recent Activity panel (2026-11-30)
 
 - Updated `frontend/js/admin-dashboard.js` `renderRecent()` to format audit-event timestamps through the shared `window.DMSDate.format()` utility instead of the browser's English locale formatter.
