@@ -62,7 +62,7 @@
   function renderRecent(logs){
     const box=$('recentActivity');
     if(!logs.length){box.innerHTML='<div class="chart-empty">No audit activity recorded.</div>';return;}
-    box.innerHTML=logs.slice(0,12).map(x=>{const d=new Date(x.CreatedAt);const time=Number.isNaN(d.getTime())?'-':d.toLocaleString('en-US',{dateStyle:'short',timeStyle:'short'});return `<div class="recent-row"><span class="recent-time">${escapeHtml(time)}</span><span class="recent-user">${escapeHtml(x.UserName||'System')}</span><span class="recent-action">${escapeHtml(x.Action||'-')}</span></div>`;}).join('');
+    box.innerHTML=logs.slice(0,12).map(x=>{const time=window.DMSDate?window.DMSDate.format(x.CreatedAt):'-';return `<div class="recent-row"><span class="recent-time">${escapeHtml(time)}</span><span class="recent-user">${escapeHtml(x.UserName||'System')}</span><span class="recent-action">${escapeHtml(x.Action||'-')}</span></div>`;}).join('');
   }
   async function load(){
     $('generatedAt').textContent='Refreshing...';$('dashboardError').classList.add('hidden');
