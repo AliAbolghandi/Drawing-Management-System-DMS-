@@ -1,3 +1,15 @@
+# Current task — Admin Dashboard browser-cache correction (2026-11-30)
+
+- Added versioned query-string cache busting to the Admin Dashboard CSS, date utility script and dashboard script in `frontend/admin-dashboard.html`.
+- Added `frontend/web.config` to disable client caching specifically for `admin-dashboard.html`, so browsers revalidate the page and receive current asset version references without needing DevTools/F12.
+- Commits: HTML `eb22723ceee65ca951e6f0b94648d8f1277807f3`; cache policy `06797c2a339e7ca9460e3f4f136fce19183abbda`.
+- Validation: source changes committed. IIS configuration loading, deployed HTTP response cache headers and browser behavior have not been tested in the live environment.
+
+## NEXT ACTION
+1. Deploy `frontend/admin-dashboard.html` and `frontend/web.config` to IIS.
+2. Confirm the web.config location rule is accepted by IIS; inspect response headers for `admin-dashboard.html` to confirm cache disabling.
+3. Open Admin Dashboard normally (without F12) and confirm latest JS/CSS load; repeat after reopening browser.
+
 # Current task — Activity chart daily details modal (2026-11-30)
 
 - Activity chart bars are clickable and open a daily audit details dialog listing time, username, and Action for that date.
